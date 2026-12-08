@@ -114,6 +114,23 @@ Svar KUN med gyldig JSON pa dette formatet, uten kodeblokk rundt:
 """
 
 
+def tekst_fra_innhold(innhold) -> str:
+    """Henter ut ren tekst fra svaret, som kan være streng eller liste med biter."""
+    if isinstance(innhold, str):
+        return innhold.strip()
+    if isinstance(innhold, list):
+        biter = []
+        for bit in innhold:
+            if isinstance(bit, str):
+                biter.append(bit)
+            elif isinstance(bit, dict):
+                biter.append(str(bit.get("text") or bit.get("content") or ""))
+        return "".join(biter).strip()
+    if isinstance(innhold, dict):
+        return str(innhold.get("text") or innhold.get("content") or "").strip()
+    return str(innhold or "").strip()
+
+
 def kall_mistral(systemprompt: str, bruker: str) -> dict:
     """Sender en forespørsel til Mistral og returnerer svaret som JSON."""
     nokkel = os.environ.get("MISTRAL_API_KEY")
@@ -146,7 +163,7 @@ def kall_mistral(systemprompt: str, bruker: str) -> dict:
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Mistral svarte {e.code}: {e.read().decode('utf-8', 'replace')}")
 
-    innhold = data["choices"][0]["message"]["content"].strip()
+    innhold = tekst_fra_innhold(data["choices"][0]["message"]["content"])
     innhold = re.sub(r"^```(?:json)?|```$", "", innhold, flags=re.MULTILINE).strip()
     return json.loads(innhold)
 
